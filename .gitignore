@@ -1,0 +1,7 @@
+.vscode
+.env
+node_modules
+.expo
+.expo-export-check
+example
+expo-env.d.ts
