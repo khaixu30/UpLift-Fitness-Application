@@ -14,6 +14,7 @@ import { COLORS, FONTS, RADIUS, SPACING } from '../../constants/theme';
 import { IconButton } from '../../components/ui/IconButton';
 import { generateWorkout, type GenerateWorkoutResponse } from '../../api/workouts';
 import { saveRoutine } from '../../api/routine-stats';
+import type { Equipment, GoalCode, Level } from '../../types/Schema';
 
 function formatLabel(value?: string): string {
   if (!value) return 'Workout';
@@ -26,11 +27,22 @@ export default function PlanScreen() {
     minutes?: string;
     focus?: string;
     routineId?: string;
+    goal?: string;
+    secondaryGoal?: string;
+    equipment?: string;
+    level?: string;
   }>();
 
   const minutes = Number(params.minutes) || 30;
   const focus = params.focus;
   const routineId = params.routineId ? Number(params.routineId) : undefined;
+  const goalOverride = params.goal as GoalCode | undefined;
+  const secondaryGoalOverride =
+    params.secondaryGoal !== undefined
+      ? (params.secondaryGoal ? (params.secondaryGoal as GoalCode) : null)
+      : undefined;
+  const equipmentOverride = params.equipment as Equipment | undefined;
+  const levelOverride = params.level as Level | undefined;
 
   const [data, setData] = useState<GenerateWorkoutResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -43,18 +55,34 @@ export default function PlanScreen() {
     setErrorMsg(null);
     setSavedNotice(false);
     try {
-      const res = await generateWorkout({ minutes, focus, routine_id: routineId });
+      const res = await generateWorkout({
+        minutes,
+        focus,
+        routine_id: routineId,
+        goal: goalOverride,
+        secondary_goal: secondaryGoalOverride,
+        equipment: equipmentOverride,
+        level: levelOverride,
+      });
       setData(res);
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : 'Could not load workout plan.');
     } finally {
       setLoading(false);
     }
-  }, [minutes, focus, routineId]);
+  }, [minutes, focus, routineId, goalOverride, secondaryGoalOverride, equipmentOverride, levelOverride]);
 
   useEffect(() => {
     let active = true;
-    generateWorkout({ minutes, focus, routine_id: routineId })
+    generateWorkout({
+      minutes,
+      focus,
+      routine_id: routineId,
+      goal: goalOverride,
+      secondary_goal: secondaryGoalOverride,
+      equipment: equipmentOverride,
+      level: levelOverride,
+    })
       .then((res) => {
         if (!active) return;
         setData(res);
@@ -70,7 +98,7 @@ export default function PlanScreen() {
     return () => {
       active = false;
     };
-  }, [minutes, focus, routineId]);
+  }, [minutes, focus, routineId, goalOverride, secondaryGoalOverride, equipmentOverride, levelOverride]);
 
   const activeItems = data?.items ?? [];
   const activeMinutes = data?.total_minutes ?? 0;
@@ -156,6 +184,24 @@ export default function PlanScreen() {
               </Text>
               {data?.split_reason && (
                 <Text style={styles.splitReason}>{data.split_reason}</Text>
+              )}
+              {!routineId && data && (
+                <Pressable
+                  onPress={() =>
+                    router.push({
+                      pathname: '/workout/engine',
+                      params: {
+                        minutes: String(minutes),
+                        ...(focus ? { focus } : {}),
+                      },
+                    })
+                  }
+                  style={({ pressed }) => [styles.engineRow, pressed && styles.pressed]}
+                >
+                  <Ionicons name="analytics-outline" size={16} color={COLORS.acidLime} />
+                  <Text style={styles.engineRowText}>Explore Workout Engine (DP Trace)</Text>
+                  <Ionicons name="chevron-forward" size={16} color={COLORS.concrete} />
+                </Pressable>
               )}
             </View>
 
@@ -255,6 +301,22 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: FONTS.body,
     marginTop: 2,
+  },
+  engineRow: {
+    marginTop: SPACING.sm,
+    backgroundColor: COLORS.deepMoss,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  engineRowText: {
+    flex: 1,
+    color: COLORS.acidLime,
+    fontSize: 13,
+    fontFamily: FONTS.bodyBold,
   },
   emptyCard: {
     backgroundColor: COLORS.deepMoss,

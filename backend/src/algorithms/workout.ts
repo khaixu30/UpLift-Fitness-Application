@@ -1,5 +1,5 @@
 import { greedy } from './greedy';
-import { knapsack } from './knapsack';
+import { knapsack, type KnapsackTraceEvent } from './knapsack';
 import type { Exercise, Goal } from './types';
 
 export type Focus =
@@ -25,7 +25,27 @@ export type Options = {
   secondaryGoal?: Goal | null;
   minutes: number;
   recentMuscles?: Set<string>;
+  trace?: boolean;
 };
+
+export interface WorkoutTraceCandidate {
+  id: number;
+  name: string;
+  muscle_group: string;
+  pattern: string;
+  equipment?: string;
+  level?: string;
+  minutes: number;
+  base_value: number;
+  value: number;
+  fatigued_48h: boolean;
+}
+
+export interface WorkoutTrace {
+  maxItems: number;
+  candidates: WorkoutTraceCandidate[];
+  events: KnapsackTraceEvent[];
+}
 
 export function maxExercisesForSession(minutes: number, goal: Goal): number {
   const minsPerExercise =
@@ -122,11 +142,14 @@ export function recentMuscles(
 }
 
 export function generateWorkout<T extends Exercise>(exercises: T[], options: Options) {
-  const { goal, secondaryGoal, minutes, recentMuscles: recent } = options;
+  const { goal, secondaryGoal, minutes, recentMuscles: recent, trace } = options;
   const maxItems = maxExercisesForSession(minutes, goal);
 
+  const baseScore = (e: T) =>
+    secondaryGoal ? 2 * e[`${goal}_value`] + e[`${secondaryGoal}_value`] : e[`${goal}_value`];
+
   const scored = exercises.map((e) => {
-    const base = secondaryGoal ? 2 * e[`${goal}_value`] + e[`${secondaryGoal}_value`] : e[`${goal}_value`];
+    const base = baseScore(e);
     return { ...e, value: recent?.has(e.muscle_group) ? Math.round(base / 2) : base };
   });
 
@@ -136,8 +159,38 @@ export function generateWorkout<T extends Exercise>(exercises: T[], options: Opt
     score: plan.reduce((sum, e) => sum + e.value, 0),
   });
 
+  if (!trace) {
+    return {
+      optimal: summarise(knapsack(scored, minutes, maxItems)),
+      greedy: summarise(greedy(scored, minutes, maxItems)),
+    };
+  }
+
+  const events: KnapsackTraceEvent[] = [];
+  const optimalPlan = knapsack(scored, minutes, maxItems, (ev) => events.push(ev));
+  const candidates: WorkoutTraceCandidate[] = scored.map((e) => {
+    const extra = e as T & { equipment?: string; level?: string };
+    return {
+      id: e.id,
+      name: e.name,
+      muscle_group: e.muscle_group,
+      pattern: e.pattern,
+      equipment: extra.equipment,
+      level: extra.level,
+      minutes: e.minutes,
+      base_value: baseScore(e),
+      value: e.value,
+      fatigued_48h: Boolean(recent?.has(e.muscle_group)),
+    };
+  });
+
   return {
-    optimal: summarise(knapsack(scored, minutes, maxItems)),
+    optimal: summarise(optimalPlan),
     greedy: summarise(greedy(scored, minutes, maxItems)),
+    trace: {
+      maxItems,
+      candidates,
+      events,
+    } satisfies WorkoutTrace,
   };
 }

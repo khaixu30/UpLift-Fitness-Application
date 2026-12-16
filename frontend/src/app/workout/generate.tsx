@@ -139,6 +139,23 @@ export default function GenerateScreen() {
       )}
 
       <View style={styles.footer}>
+        {step === 1 && (
+          <Pressable
+            onPress={() =>
+              router.push({
+                pathname: '/workout/engine',
+                params: {
+                  minutes: String(minutes),
+                  ...(focus ? { focus } : {}),
+                },
+              })
+            }
+            style={({ pressed }) => [styles.visualizeBtn, pressed && styles.pressed]}
+          >
+            <Ionicons name="analytics-outline" size={18} color={COLORS.acidLime} />
+            <Text style={styles.visualizeText}>Visualize Algorithm</Text>
+          </Pressable>
+        )}
         <Pressable
           onPress={() => {
             if (step === 0) {
@@ -266,7 +283,21 @@ const styles = StyleSheet.create({
   focusTitleActive: { color: COLORS.obsidianText },
   focusSub: { color: COLORS.concrete, fontSize: 12, fontFamily: FONTS.body },
   focusSubActive: { color: COLORS.obsidianText, opacity: 0.8 },
-  footer: { padding: SPACING.lg, paddingTop: SPACING.sm },
+  footer: { padding: SPACING.lg, paddingTop: SPACING.sm, gap: SPACING.sm },
+  visualizeBtn: {
+    minHeight: 46,
+    backgroundColor: COLORS.deepMoss,
+    borderRadius: RADIUS.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  visualizeText: {
+    color: COLORS.acidLime,
+    fontSize: 13,
+    fontFamily: FONTS.bodyBold,
+  },
   proceedBtn: {
     minHeight: 60,
     backgroundColor: COLORS.acidLime,

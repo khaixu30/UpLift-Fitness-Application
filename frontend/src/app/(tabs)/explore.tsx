@@ -447,34 +447,52 @@ export default function ExploreScreen() {
               {labLoading || !knapsackData ? (
                 <ActivityIndicator color={COLORS.acidLime} />
               ) : (
-                <View style={styles.compareGrid}>
-                  <View style={[styles.compareBox, styles.compareBoxBest]}>
-                    <Text style={styles.compareKicker}>0/1 KNAPSACK DP</Text>
-                    <Text style={styles.compareScore}>{knapsackData.dp_score ?? 0}</Text>
-                    <Text style={styles.compareMeta}>
-                      {knapsackData.total_minutes}/{labMinutes}m • {knapsackData.items.length} ex
-                    </Text>
-                    {knapsackData.items.map((it) => (
-                      <Text key={it.exercise.id} style={styles.compareItem} numberOfLines={1}>
-                        • {it.exercise.name} ({it.value}pt/{it.exercise.minutes}m)
+                <>
+                  <View style={styles.compareGrid}>
+                    <View style={[styles.compareBox, styles.compareBoxBest]}>
+                      <Text style={styles.compareKicker}>0/1 KNAPSACK DP</Text>
+                      <Text style={styles.compareScore}>{knapsackData.dp_score ?? 0}</Text>
+                      <Text style={styles.compareMeta}>
+                        {knapsackData.total_minutes}/{labMinutes}m • {knapsackData.items.length} ex
                       </Text>
-                    ))}
+                      {knapsackData.items.map((it) => (
+                        <Text key={it.exercise.id} style={styles.compareItem} numberOfLines={1}>
+                          • {it.exercise.name} ({it.value}pt/{it.exercise.minutes}m)
+                        </Text>
+                      ))}
+                    </View>
+
+                    <View style={styles.compareBox}>
+                      <Text style={styles.compareKickerMuted}>GREEDY RATIO</Text>
+                      <Text style={styles.compareScoreMuted}>{knapsackData.greedy_score ?? 0}</Text>
+                      <Text style={styles.compareMeta}>
+                        {knapsackData.greedy_minutes ?? 0}/{labMinutes}m •{' '}
+                        {knapsackData.greedy_items?.length ?? 0} ex
+                      </Text>
+                      {(knapsackData.greedy_items ?? []).map((it) => (
+                        <Text key={it.exercise.id} style={styles.compareItem} numberOfLines={1}>
+                          • {it.exercise.name} ({it.value}pt/{it.exercise.minutes}m)
+                        </Text>
+                      ))}
+                    </View>
                   </View>
 
-                  <View style={styles.compareBox}>
-                    <Text style={styles.compareKickerMuted}>GREEDY RATIO</Text>
-                    <Text style={styles.compareScoreMuted}>{knapsackData.greedy_score ?? 0}</Text>
-                    <Text style={styles.compareMeta}>
-                      {knapsackData.greedy_minutes ?? 0}/{labMinutes}m •{' '}
-                      {knapsackData.greedy_items?.length ?? 0} ex
-                    </Text>
-                    {(knapsackData.greedy_items ?? []).map((it) => (
-                      <Text key={it.exercise.id} style={styles.compareItem} numberOfLines={1}>
-                        • {it.exercise.name} ({it.value}pt/{it.exercise.minutes}m)
-                      </Text>
-                    ))}
-                  </View>
-                </View>
+                  <Pressable
+                    onPress={() =>
+                      router.push({
+                        pathname: '/workout/engine',
+                        params: {
+                          minutes: String(labMinutes),
+                          focus: labFocus,
+                        },
+                      })
+                    }
+                    style={styles.engineCta}
+                  >
+                    <Ionicons name="analytics-outline" size={18} color={COLORS.obsidianText} />
+                    <Text style={styles.engineCtaText}>OPEN WORKOUT ENGINE</Text>
+                  </Pressable>
+                </>
               )}
             </View>
           )}
@@ -724,6 +742,22 @@ const styles = StyleSheet.create({
   compareScoreMuted: { color: COLORS.chalk, fontSize: 28, fontFamily: FONTS.heading },
   compareMeta: { color: COLORS.concrete, fontSize: 11, fontFamily: FONTS.bodyMedium, marginBottom: 4 },
   compareItem: { color: COLORS.chalk, fontSize: 11, fontFamily: FONTS.body },
+  engineCta: {
+    marginTop: SPACING.xs,
+    minHeight: 48,
+    backgroundColor: COLORS.acidLime,
+    borderRadius: RADIUS.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  engineCtaText: {
+    color: COLORS.obsidianText,
+    fontSize: 13,
+    fontFamily: FONTS.heading,
+    letterSpacing: 1,
+  },
   rankRow: {
     flexDirection: 'row',
     alignItems: 'center',
